@@ -33,18 +33,30 @@ export class UserRepository{
             }
         })
     }
-    // Ithink we are not ganna need this line so we will move
-    // async findActiveByEmail(
-    //     email : string
-    // ):Promise<User | null>{
-    //     return await this.db.user.findFirst({
-    //         where:{
-    //             email:email.trim().toLocaleLowerCase(),
-    //             status:UserStatus.ACTIVE,
-    //             deletedAt : null
-    //         }
-    //     })
-//}
+    
+async markEmailVerified(userId: string): Promise<User | null> {
+  const result = await this.db.user.updateMany({
+    where: {
+      id: userId,
+      emailVerified: false,
+      status: UserStatus.PENDING_VERIFICATION,
+      deletedAt: null,
+    },
+    data: {
+      emailVerified: true,
+      status: UserStatus.ACTIVE,
+    },
+  });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return this.findById(userId);
+}
+
+
+
     async findDeletedByEmail(
         email : string
     ):Promise<User | null>{

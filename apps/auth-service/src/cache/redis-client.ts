@@ -1,9 +1,7 @@
 import { createClient } from "redis";
 import { env } from "../config/env.js";
-import { Logger } from "pino";
-import { en } from "zod/locales";
 import { logger } from "../config/logger.js";
-import { looseObject } from "zod";
+
 
 export const redisClient = createClient({
     url:env.REDIS_URL

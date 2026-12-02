@@ -8,10 +8,13 @@ import { TokenService } from "../services/token.service.js";
 import { AuthService } from "../services/auth.service.js";
 import { authenticate } from "../middleware/authentication.js";
 import { validation } from "../middleware/middleware.js";
-import { changePasswordSchema, loginSchema, refreshTokenSchema, registerSchema } from "../validator/auth.validation.js";
+import { changePasswordSchema, loginSchema, refreshTokenSchema, registerSchema, resendVerificationSchema, verifyEmailSchema } from "../validator/auth.validation.js";
 import { PassowrdResetRepo } from "../repo/PasswordResetrep.js";
 import { authorize } from "../middleware/authroizeation.js";
 import { forgetPasswordSchema , resetPasswordSchema } from "../validator/auth.validation.js";
+import { OtpService } from "../services/otp.service.js";
+import { EmailService } from "../services/email.service.js";
+import { OtpRepository } from "../repo/otp.repository.js";
 const router: Router = Router();
 const authService = new AuthService(
     new UserRepository(),
@@ -19,7 +22,10 @@ const authService = new AuthService(
     new TokenFamilRepository(),
     new TokenService(),
      new RefreshTokenRepository(),
-     new PassowrdResetRepo()
+     new PassowrdResetRepo(),
+    new OtpService(new OtpRepository),
+     new EmailService()
+     
     
 )
 const authcontroller = new Authercontroller(authService)
@@ -33,5 +39,20 @@ router.post("/api/v1/auth/resetPassowrd" ,validation(resetPasswordSchema), authc
 router.patch("/api/v1/auth/changepassword/:id" ,validation(changePasswordSchema),authenticate, authcontroller.changePassword)
 router.get("/sessions" , authenticate ,authcontroller.getActiveSession.bind(authcontroller))
 router.delete("/sessions/:sessionId" , authenticate ,authcontroller.revokeSession.bind(authcontroller))
+router.post(
+  "/api/v1/auth/verify-email",
+  validation(verifyEmailSchema),
+  authcontroller.verifyEmail,
+);
+
+router.post(
+  "/api/v1/auth/resend-verification",
+  validation(resendVerificationSchema),
+  authcontroller.resendVerification,
+);
+
+
+
+
 
 export default router;

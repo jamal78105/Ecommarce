@@ -1,5 +1,5 @@
 
-import { z } from "zod";
+import { email, z } from "zod";
 
 const emailSchema = z
     .string()
@@ -40,5 +40,10 @@ export const forgetPasswordSchema = z.object({
 export const refreshTokenSchema = z.object({
     refreshToken: z.string().min(1),
 });
+export const verifyEmailSchema = z.object({
+    email : emailSchema,
+    code : z.string().regex(/^\d{6}$/)
+})
+export const resendVerificationSchema = z.object({email:emailSchema})
 
 

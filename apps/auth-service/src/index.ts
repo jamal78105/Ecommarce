@@ -36,7 +36,7 @@ app.use(router);
 app.use(errorHandler);
 
 async function bootstrap() {
-    //await connectRedis();
+    await connectRedis();
 
     const server = app.listen(env.PORT, () => {
         logger.info({
@@ -50,7 +50,7 @@ async function bootstrap() {
 
         server.close(async () => {
             await Promise.allSettled([
-    //disconnecting(),
+    disconnecting(),
                 prisma.$disconnect(),
             ]);
 

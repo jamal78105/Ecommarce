@@ -19,6 +19,7 @@ export type LoginResponseDto = {
 }
 export type RegisterResponseDto = {
     user:AuthUserResponseDto
+    emailVerificationRequired:true
 }
 export function toAuthUserRespone(user:{
     

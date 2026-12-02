@@ -7,6 +7,10 @@ generator client {
 // pnpm prisma generate
 // pnpm prisma studio
 // pnpm prisma validate
+// the labaries that ineed to download
+// pnpm --filter auth-service add nodemailer 
+// pnpm --filter auth-service add -D @types/nodemailer
+//
 
 datasource db {
   provider = "postgresql"

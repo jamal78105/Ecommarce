@@ -9,7 +9,7 @@ services:
 
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: Post_123
       POSTGRES_DB: auth_db
 
     ports:
@@ -18,7 +18,7 @@ services:
     image: redis:8-alpine
     container_name: ecommerce-redis
     restart: unless-stopped
-    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    command: redis-server --maxmemory 256mb --maxmemory-policy noeviction
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:

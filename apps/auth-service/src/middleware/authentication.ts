@@ -38,15 +38,15 @@ if (!authorization?.startsWith("Bearer ")) {
 
         const user = session.user;
 
-        if (
-            user.status !== "ACTIVE" ||
-            user.deletedAt !== null
-        ) {
-            res.status(401).json({
-                message: "Invalid or inactive account",
-            });
-            return;
-        }
+        // if (
+        //     user.status !== "ACTIVE" ||
+        //     user.deletedAt !== null
+        // ) {
+        //     res.status(401).json({
+        //         message: "Invalid or inactive account",
+        //     });
+        //     return;
+        // }
 
         if (user.tokenVersion !== payload.tokenVersion) {
             res.status(401).json({

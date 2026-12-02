@@ -9,7 +9,7 @@ import { AppError } from "./apperror.js";
 import { logger } from "../config/logger.js";
 
 export function errorHandler(
-  error: unknown,
+  error: unknown, // or we ganna use any 
   req: Request,
   res: Response,
   _next: NextFunction

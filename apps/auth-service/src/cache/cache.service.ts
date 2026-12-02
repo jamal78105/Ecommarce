@@ -1,4 +1,3 @@
-import { nullable } from "zod";
 import { logger } from "../config/logger.js";
 import { AppError } from "../utils/apperror.js";
 import { redisClient } from "./redis-client.js";

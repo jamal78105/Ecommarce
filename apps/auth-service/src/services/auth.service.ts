@@ -1,4 +1,4 @@
-import { PasswordResetToken, Prisma, RevocationReason, User } from "@prisma/client";
+import { PasswordResetToken, Prisma, RevocationReason, User, UserStatus } from "@prisma/client";
 import { UserRepository } from "../repo/user.repository.js";
 import bcrypt from "bcrypt"
 import { SessionRepository } from "../repo/session.repository.js";
@@ -11,6 +11,9 @@ import prisma from "../config/prisma.js";
 import { AppError } from "../utils/apperror.js";
 import { logger } from "../config/logger.js";
 import { LoginResponseDto, RegisterResponseDto, toAuthUserRespone } from "../DTO/auth.response.dto.js";
+import { OtpRepository } from "../repo/otp.repository.js";
+import { EmailService } from "./email.service.js";
+import { OtpService } from "./otp.service.js";
 
 export class AuthService{
     
@@ -21,6 +24,8 @@ export class AuthService{
         private Tokenservice:TokenService,
         private refreshtoken:RefreshTokenRepository,
         private passwordReset:PassowrdResetRepo,
+        private otpService : OtpService,
+        private emailService:EmailService,
         private db = prisma
 
 
@@ -53,18 +58,39 @@ async register(data: {
     passwordHash,
     name: data.name,
   });
-  
+
+  const code = await this.otpService.generate(user.id);
+
+  if (!code) {
+    throw new AppError("Please wait before requesting another code", {
+      statusCode: 429,
+      code: "OTP_RESEND_COOLDOWN",
+    });
+  }
+
+  try {
+    await this.emailService.sendVerificationCode(user.email, code);
+  } catch {
+    await this.otpService.invalidate(user.id);
+
+    throw new AppError("Unable to send verification email", {
+      statusCode: 503,
+      code: "EMAIL_DELIVERY_FAILED",
+    });
+  }
+
   logger.info({
-    event: "auth.registered",
+    event: "auth.registration_pending_verification",
     userId: user.id,
   });
-  const userDTO = toAuthUserRespone(user)
-  
 
   return {
-    user: userDTO
+    user: toAuthUserRespone(user),
+    emailVerificationRequired: true,
   };
 }
+
+
 
 
 
@@ -124,6 +150,7 @@ async login(data: {
   const sessionExpiresAt = new Date(
     Date.now() + 7 * 24 * 60 * 60 * 1000
   );
+  
 
   // We generate the actual tokens after the session is created.
   const result = await this.db.$transaction(async (tx) => {
@@ -665,6 +692,101 @@ async revokeSession(sessionId:string , userId:string){
     logger.info({ event: "auth.session_revoked", userId, sessionId });
     return {message:"Session revoked successfully"}
 }
+
+async verifyEmail(
+  email: string,
+  code: string,
+) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await this.userepo.findByEmail(normalizedEmail);
+
+  if (!user) {
+    throw new AppError("Invalid or expired verification code", {
+      statusCode: 400,
+      code: "INVALID_OR_EXPIRED_OTP",
+    });
+  }
+
+  if (user.emailVerified) {
+    return toAuthUserRespone(user);
+  }
+
+  if (user.status !== UserStatus.PENDING_VERIFICATION) {
+    throw new AppError("Account cannot be verified", {
+      statusCode: 400,
+      code: "ACCOUNT_NOT_PENDING_VERIFICATION",
+    });
+  }
+
+  await this.otpService.verify(user.id, code);
+
+  let verifiedUser = await this.userepo.markEmailVerified(user.id);
+
+  // Handle concurrent verification requests.
+  if (!verifiedUser) {
+    verifiedUser = await this.userepo.findById(user.id);
+
+    if (!verifiedUser?.emailVerified) {
+      throw new AppError("Email verification failed", {
+        statusCode: 409,
+        code: "EMAIL_VERIFICATION_FAILED",
+      });
+    }
+  }
+
+  await this.otpService.clear(user.id);
+
+  logger.info({
+    event: "auth.email_verified",
+    userId: user.id,
+  });
+
+  return toAuthUserRespone(verifiedUser);
+}
+
+
+
+
+async resendVerificationCode(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const user = await this.userepo.findByEmail(normalizedEmail);
+
+  // Do not reveal whether an email exists.
+  if (
+    !user ||
+    user.emailVerified ||
+    user.status !== UserStatus.PENDING_VERIFICATION
+  ) {
+    return;
+  }
+
+  const code = await this.otpService.generate(user.id);
+
+  // A resend cooldown is active.
+  if (!code) {
+    return;
+  }
+
+  try {
+    await this.emailService.sendVerificationCode(user.email, code);
+  } catch {
+    await this.otpService.invalidate(user.id);
+
+    throw new AppError("Unable to send verification email", {
+      statusCode: 503,
+      code: "EMAIL_DELIVERY_FAILED",
+    });
+  }
+
+  logger.info({
+    event: "auth.verification_resent",
+    userId: user.id,
+  });
+}
+
+
 
 
 }

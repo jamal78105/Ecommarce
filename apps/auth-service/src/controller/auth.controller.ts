@@ -159,4 +159,46 @@ export class Authercontroller{
                 message:"Logout scuccessful"
             })
         }
+        verifyEmail = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { email, code } = req.body;
+
+    const user = await this.Autherserviceobject.verifyEmail(
+      email,
+      code,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Email verified successfully",
+      data: user,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+resendVerification = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { email } = req.body;
+
+    await this.Autherserviceobject.resendVerificationCode(email);
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "If the account requires verification, a code will be sent.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 }
